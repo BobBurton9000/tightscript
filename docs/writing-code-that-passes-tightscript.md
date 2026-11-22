@@ -100,9 +100,6 @@ Exported scalar constants and named classes or interfaces are not prohibited by 
 - **Do not use `let`.** This includes ordinary declarations and bindings in `for`, `for...of`, and `for...in` statements. Use `const` for bindings in compliant examples.
 - **Do not write `else` or `else if`.** Use guard clauses and early returns to make branches explicit.
 - **Do not start function or method names with lowercase `get`.** This includes function-valued variables and object properties or methods. Choose a name such as `readAccount` or `lookupAccount` instead. The supported Pages Router exception is limited to exact Next.js export bindings.
-- **Put multi-parameter signatures on multiple lines.** For every function-like declaration, expression, type, or signature with two or more parameters, put each parameter on its own line, with the opening and closing parentheses on lines separate from the parameters. This rule applies to signatures and function definitions, not call expressions.
-
-The `Invoice` example follows the multi-parameter layout rule. A call to its constructor may remain on one line; the policy concerns the declaration's parameter list, not the call.
 
 ## 6. Keep comments and repeated strings compliant
 

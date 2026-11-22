@@ -1,6 +1,6 @@
 # Tightscript Syntax Style
 
-For maintainers changing naming, branch, or parameter-layout checks, this page records the approved declaration-style constraints.
+For maintainers changing naming or branch checks, this page records the approved declaration-style constraints.
 
 ## Approved requirements
 
@@ -15,9 +15,3 @@ WHEN a function or method name in a checked declaration begins with the lowercas
 - **Title:** `else` and `else if` branches are prohibited
 
 WHEN a checked statement contains an `else` or `else if` branch, THE SYSTEM SHALL report a violation.
-
-### TIGHTSCRIPT-REQ-033
-
-- **Title:** Multi-parameter function-like declarations use multiline parameter layout
-
-WHEN a TypeScript function-like declaration, expression, type, or signature has two or more parameters, THE SYSTEM SHALL require each parameter to occupy its own line and require the opening and closing parentheses to occupy lines separate from the parameters. This includes function and method declarations, constructors, function and arrow expressions, function types, and call and construct signatures; it excludes call expressions.

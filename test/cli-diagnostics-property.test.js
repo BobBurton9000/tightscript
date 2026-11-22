@@ -207,11 +207,6 @@ test(`[${PROPERTY_ID}] every policy diagnostic identifies its file, location, an
       ],
     },
     {
-      filePath: "src/ParameterLayout.ts",
-      source: "function call(first: string, second: string): void {}\n",
-      expected: [{ line: 1, column: 30, requirementId: "REQ-033" }],
-    },
-    {
       filePath: "src/RepeatedA.ts",
       source:
         'const alpha = "shared-value";\nconst bravo = "shared-value";\n',
