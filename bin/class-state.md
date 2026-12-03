@@ -1,17 +1,17 @@
 # Tightscript Class Instance State
 
-For maintainers changing class-state validation, this page records the approved privacy rule and DTO boundary.
+For maintainers changing class-state validation, this page records the approved privacy rule and constructor parameter-property prohibition.
 
 ## Approved requirements
 
 ### TIGHTSCRIPT-REQ-022
 
-- **Title:** Non-DTO classes keep instance state private
+- **Title:** All class instance state is private
 
-WHEN a class is not a DTO, THE SYSTEM SHALL require its instance properties and accessors, including abstract properties and constructor parameter properties, to be private. JavaScript `#private` members satisfy this requirement. Static members are outside this private-instance-state requirement.
+WHEN a checked class declares a non-static instance property or accessor that is not private, THE SYSTEM SHALL report a violation. This requirement applies to every class, including DTOs; JavaScript `#private` members satisfy the requirement. Static members are outside this private-instance-state requirement. Constructor parameter properties are governed by REQ-040.
 
-### TIGHTSCRIPT-REQ-023
+### TIGHTSCRIPT-REQ-040
 
-- **Title:** DTOs have only public constructor parameter properties
+- **Title:** Constructor parameter properties are prohibited
 
-For REQ-022, a DTO is a class whose only declared instance properties are public constructor parameter properties and that declares no other instance properties, accessors, or methods. A constructor is allowed; any declared method, including a static method, disqualifies the class from the DTO exception. A DTO's public constructor parameter properties are permitted. Static members otherwise remain outside REQ-022.
+WHEN a checked class constructor declares a parameter property, THE SYSTEM SHALL report a violation, regardless of whether the parameter property is public, protected, private, or readonly. A class MUST declare an explicit instance field and assign it in the constructor instead.

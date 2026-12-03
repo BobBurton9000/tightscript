@@ -170,6 +170,14 @@ test(`[${PROPERTY_ID}] every policy diagnostic identifies its file, location, an
       expected: [{ line: 2, column: 3, requirementId: "REQ-022" }],
     },
     {
+      filePath: "src/ConstructorParameterProperty.ts",
+      source:
+        "class ConstructorParameterProperty {\n" +
+        "  constructor(private value: number) {}\n" +
+        "}\n",
+      expected: [{ line: 2, column: 15, requirementId: "REQ-040" }],
+    },
+    {
       filePath: "src/SeparateExport.ts",
       source: "const localValue = 1;\nexport { localValue };\n",
       expected: [{ line: 2, column: 10, requirementId: "REQ-020" }],

@@ -10,13 +10,20 @@ function configureSourceScope(project) {
   );
 }
 
-test("CLI requires private instance properties, accessors, and parameter properties [REQ-022]", (t) => {
+test("CLI requires private instance properties and accessors for every class [REQ-022]", (t) => {
   const project = createTemporaryProject(t);
   configureSourceScope(project);
   const cases = [
     [
       "AbstractProperty.ts",
       "abstract class AbstractProperty {\n  abstract value: number;\n}\n",
+    ],
+    [
+      "DtoWithPublicPropertyAndMethod.ts",
+      "class DtoWithPublicPropertyAndMethod {\n" +
+        "  public id = 1;\n" +
+        "  public idValue(): number { return this.id; }\n" +
+        "}\n",
     ],
     [
       "ProtectedProperty.ts",
@@ -31,17 +38,6 @@ test("CLI requires private instance properties, accessors, and parameter propert
       "class PublicSetter {\n  set value(next: number) {}\n}\n",
     ],
     [
-      "PublicParameterProperty.ts",
-      "class PublicParameterProperty {\n" +
-        "  constructor(public value: number) {}\n" +
-        "  operation() {}\n" +
-        "}\n",
-    ],
-    [
-      "ProtectedParameterProperty.ts",
-      "class ProtectedParameterProperty {\n  constructor(protected value: number) {}\n}\n",
-    ],
-    [
       "PrivateControls.ts",
       "class PrivateControls {\n" +
         "  private value = 1;\n" +
@@ -49,10 +45,6 @@ test("CLI requires private instance properties, accessors, and parameter propert
         "  private get secret(): number { return this.value; }\n" +
         "  private set secret(next: number) { this.value = next; }\n" +
         "}\n",
-    ],
-    [
-      "PrivateParameterProperty.ts",
-      "class PrivateParameterProperty {\n  constructor(private value: number) {}\n}\n",
     ],
     [
       "StaticControls.ts",
@@ -77,109 +69,90 @@ test("CLI requires private instance properties, accessors, and parameter propert
   assert.equal(
     result.stderr,
     "src/AbstractProperty.ts:2:3 [REQ-022] Instance property or accessor \"value\" must be private.\n" +
-      "src/ProtectedParameterProperty.ts:2:15 [REQ-022] Constructor parameter property \"value\" must be private.\n" +
+      "src/DtoWithPublicPropertyAndMethod.ts:2:3 [REQ-022] Instance property or accessor \"id\" must be private.\n" +
       "src/ProtectedProperty.ts:2:3 [REQ-022] Instance property or accessor \"value\" must be private.\n" +
       "src/PublicGetter.ts:2:3 [REQ-022] Instance property or accessor \"value\" must be private.\n" +
-      "src/PublicParameterProperty.ts:2:15 [REQ-022] Constructor parameter property \"value\" must be private.\n" +
       "src/PublicSetter.ts:2:3 [REQ-022] Instance property or accessor \"value\" must be private.\n" +
       "FAIL\n",
   );
 });
 
-test("CLI applies the exact DTO exception and method-disqualification boundaries [REQ-022, REQ-023]", async (t) => {
-  await t.test("public constructor properties are exempt only for DTOs", (subtest) => {
-    const project = createTemporaryProject(subtest);
-    configureSourceScope(project);
-    project.writeFile(
-      "src/Dto.ts",
-      "class Dto {\n" +
-        "  constructor(\n" +
-        "    public id: string,\n" +
-        "    readonly name: string\n" +
-        "  ) {}\n" +
+test("CLI rejects constructor parameter properties for every class [REQ-040]", (t) => {
+  const project = createTemporaryProject(t);
+  configureSourceScope(project);
+  const cases = [
+    [
+      "PrivateConstructorParameter.ts",
+      "class PrivateConstructorParameter {\n" +
+        "  constructor(private value: string) {}\n" +
         "}\n",
-    );
-    project.writeFile(
-      "src/DtoWithStaticMembers.ts",
-      "class DtoWithStaticMembers {\n" +
-        "  static category = \"record\";\n" +
-        "  static get kind(): string { return \"record\"; }\n" +
-        "  constructor(public id: string) {}\n" +
+    ],
+    [
+      "ProtectedConstructorParameter.ts",
+      "class ProtectedConstructorParameter {\n" +
+        "  constructor(protected value: string) {}\n" +
         "}\n",
-    );
+    ],
+    [
+      "PublicConstructorParameter.ts",
+      "class PublicConstructorParameter {\n" +
+        "  constructor(public value: string) {}\n" +
+        "}\n",
+    ],
+    [
+      "ReadonlyConstructorParameter.ts",
+      "class ReadonlyConstructorParameter {\n" +
+        "  constructor(readonly value: string) {}\n" +
+        "}\n",
+    ],
+  ];
 
-    const result = runCli(project.cwd);
+  for (const [fileName, contents] of cases) {
+    project.writeFile(`src/${fileName}`, contents);
+  }
 
-    assert.ifError(result.error);
-    assert.equal(result.signal, null);
-    assert.equal(result.status, 0);
-    assert.equal(result.stdout, "PASS\n");
-    assert.equal(result.stderr, "");
-  });
+  const result = runCli(project.cwd);
 
-  await t.test("instance state, accessors, and any method disqualify a DTO", (subtest) => {
-    const project = createTemporaryProject(subtest);
-    configureSourceScope(project);
-    project.writeFile(
-      "src/DtoWithAccessor.ts",
-      "class DtoWithAccessor {\n" +
-        "  constructor(public id: string) {}\n" +
-        "  get label(): string { return this.id; }\n" +
-        "}\n",
-    );
-    project.writeFile(
-      "src/DtoWithInstanceProperty.ts",
-      "class DtoWithInstanceProperty {\n" +
-        "  constructor(public id: string) {}\n" +
-        "  label = \"record\";\n" +
-        "}\n",
-    );
-    project.writeFile(
-      "src/DtoWithMethod.ts",
-      "class DtoWithMethod {\n" +
-        "  constructor(public id: string) {}\n" +
-        "  operation() {}\n" +
-        "}\n",
-    );
-    project.writeFile(
-      "src/DtoWithPrivateMethod.ts",
-      "class DtoWithPrivateMethod {\n" +
-        "  constructor(public id: string) {}\n" +
-        "  private operation() {}\n" +
-        "}\n",
-    );
-    project.writeFile(
-      "src/DtoWithReadonlyAndStaticMethod.ts",
-      "class DtoWithReadonlyAndStaticMethod {\n" +
-        "  constructor(readonly id: string) {}\n" +
-        "  static create() {}\n" +
-        "}\n",
-    );
-    project.writeFile(
-      "src/DtoWithStaticMethod.ts",
-      "class DtoWithStaticMethod {\n" +
-        "  constructor(public id: string) {}\n" +
-        "  static create() {}\n" +
-        "}\n",
-    );
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.equal(
+    result.stderr,
+    "src/PrivateConstructorParameter.ts:2:15 [REQ-040] Constructor parameter properties are not permitted; declare an explicit class field.\n" +
+      "src/ProtectedConstructorParameter.ts:2:15 [REQ-040] Constructor parameter properties are not permitted; declare an explicit class field.\n" +
+      "src/PublicConstructorParameter.ts:2:15 [REQ-040] Constructor parameter properties are not permitted; declare an explicit class field.\n" +
+      "src/ReadonlyConstructorParameter.ts:2:15 [REQ-040] Constructor parameter properties are not permitted; declare an explicit class field.\n" +
+      "FAIL\n",
+  );
+});
 
-    const result = runCli(project.cwd);
+test("CLI accepts a DTO with private fields and public query methods [REQ-022, REQ-040]", (t) => {
+  const project = createTemporaryProject(t);
+  configureSourceScope(project);
+  project.writeFile(
+    "src/LoginDto.ts",
+    "class LoginDto {\n" +
+      "  private readonly loginEmail: string;\n" +
+      "  public constructor(email: string) {\n" +
+      "    this.loginEmail = email;\n" +
+      "  }\n" +
+      "  public email(): string { return this.loginEmail; }\n" +
+      "}\n",
+  );
+  project.writeFile(
+    "src/StaticState.ts",
+    "class StaticState {\n" +
+      "  static category = 1;\n" +
+      "  static categoryValue(): number { return StaticState.category; }\n" +
+      "}\n",
+  );
 
-    assert.ifError(result.error);
-    assert.equal(result.signal, null);
-    assert.equal(result.status, 1);
-    assert.equal(result.stdout, "");
-    assert.equal(
-      result.stderr,
-      "src/DtoWithAccessor.ts:2:15 [REQ-022] Constructor parameter property \"id\" must be private.\n" +
-        "src/DtoWithAccessor.ts:3:3 [REQ-022] Instance property or accessor \"label\" must be private.\n" +
-        "src/DtoWithInstanceProperty.ts:2:15 [REQ-022] Constructor parameter property \"id\" must be private.\n" +
-        "src/DtoWithInstanceProperty.ts:3:3 [REQ-022] Instance property or accessor \"label\" must be private.\n" +
-        "src/DtoWithMethod.ts:2:15 [REQ-022] Constructor parameter property \"id\" must be private.\n" +
-        "src/DtoWithPrivateMethod.ts:2:15 [REQ-022] Constructor parameter property \"id\" must be private.\n" +
-        "src/DtoWithReadonlyAndStaticMethod.ts:2:15 [REQ-022] Constructor parameter property \"id\" must be private.\n" +
-        "src/DtoWithStaticMethod.ts:2:15 [REQ-022] Constructor parameter property \"id\" must be private.\n" +
-        "FAIL\n",
-    );
-  });
+  const result = runCli(project.cwd);
+
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, "PASS\n");
+  assert.equal(result.stderr, "");
 });

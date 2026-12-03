@@ -5,7 +5,7 @@ This guide is for engineers writing `.ts` and `.tsx` source files in a Tightscri
 ## At a glance
 
 - Run `npx tightscript` from the project directory after configuring the intended source scope.
-- Keep files small, name exported classes and interfaces after their files, and keep non-DTO instance state private.
+- Keep files small, name exported classes and interfaces after their files, keep all class instance state private, and use explicit fields instead of constructor parameter properties.
 - Use named types, method-only interfaces, inline local exports, and early returns; do not use `let`, type aliases, unions, `else`, or standalone callable exports outside supported framework cases.
 - Keep comments to a single valid `@see` Markdown link and extract eligible repeated string literals into a named constant.
 - A `PASS` verifies Tightscript's policies, not the project's full type-check, tests, or build.
@@ -39,7 +39,7 @@ Tightscript applies these file-level rules:
 - A file contains no more than **600 effective lines**. Import-only lines do not count; blank lines, comments, and all other lines do.
 - A file contains at most one class declaration, class expression, or interface declaration in total.
 - An exported named class or interface has the same name as its file basename, including case. `index.ts` and `index.tsx` are exempt from this name match.
-- Class instance properties and accessors are private, including constructor parameter properties, unless the class meets the narrow DTO definition. JavaScript `#private` members count as private; static members are outside this rule.
+- Every class, including DTOs, keeps instance properties and accessors private. Constructor parameter properties are prohibited; declare fields explicitly. JavaScript `#private` members count as private; static members are outside the private-state rule.
 
 For example, `src/Invoice.ts` can contain this class:
 
@@ -62,7 +62,7 @@ export class Invoice {
 
 The exported class matches the file name, the file contains one class, and its instance state is private. The two constructor parameters each have their own line, with the parentheses on separate lines.
 
-A DTO is only a class whose instance properties are public constructor parameter properties, with no other non-static instance properties or accessors and no methods. A constructor is allowed. Any declared method, including a static method, removes the DTO exception; static properties and accessors are outside the private instance-state rule. Prefer private state unless the class intentionally has exactly this data-transfer shape.
+A Constitution-compatible DTO is a class with private instance fields, a public constructor, and ordinary public query methods. Constructor parameter properties are not permitted. Tightscript applies the private-state requirement to every class and does not grant DTOs a public-property exception; it does not determine whether a method is a query or enforces the DTO's other behavioural constraints.
 
 ## 3. Use named types and method-only interfaces
 
@@ -150,7 +150,7 @@ Before treating a check as useful evidence, confirm that:
 
 - [ ] `tightscript.config.json` exists and includes all intended authored `.ts` and `.tsx` files.
 - [ ] There are no `let` declarations, type aliases, union types, `else` branches, or unsupported lowercase `get` names.
-- [ ] Files obey the declaration-count, basename, line-count, and class-state rules.
+- [ ] Files obey the declaration-count, basename, line-count, and all-class private-state rules; constructors use no parameter properties.
 - [ ] Interfaces declare methods only; function contracts use named structures.
 - [ ] Exports are inline where applicable and do not expose prohibited callable, object-shaped, or imported pass-through values.
 - [ ] Every comment is one valid `@see` link, and eligible repeated strings use a shared constant.

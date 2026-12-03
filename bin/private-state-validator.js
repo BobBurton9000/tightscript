@@ -1,6 +1,7 @@
 import ts from "typescript";
 
-const REQUIREMENT_ID = "REQ-022";
+const INSTANCE_STATE_REQUIREMENT_ID = "REQ-022";
+const CONSTRUCTOR_PARAMETER_PROPERTY_REQUIREMENT_ID = "REQ-040";
 const PARAMETER_PROPERTY_MODIFIERS = new Set([
   ts.SyntaxKind.PublicKeyword,
   ts.SyntaxKind.PrivateKeyword,
@@ -41,60 +42,26 @@ function isConstructorParameterProperty(parameter) {
   );
 }
 
-function isPublicConstructorParameterProperty(parameter) {
-  return (
-    isConstructorParameterProperty(parameter) &&
-    !hasModifier(parameter, ts.SyntaxKind.PrivateKeyword) &&
-    !hasModifier(parameter, ts.SyntaxKind.ProtectedKeyword)
-  );
-}
-
-function isDto(classDeclaration) {
-  for (const member of classDeclaration.members) {
-    if (ts.isMethodDeclaration(member)) {
-      return false;
-    }
-
-    if (
-      isInstancePropertyOrAccessor(member) &&
-      !isStatic(member)
-    ) {
-      return false;
-    }
-
-    if (ts.isConstructorDeclaration(member)) {
-      for (const parameter of member.parameters) {
-        if (
-          isConstructorParameterProperty(parameter) &&
-          !isPublicConstructorParameterProperty(parameter)
-        ) {
-          return false;
-        }
-      }
-    }
-  }
-
-  return true;
-}
-
-function diagnosticAt(sourceFile, filePath, node, message) {
+function diagnosticAt(
+  sourceFile,
+  filePath,
+  node,
+  requirementId,
+  message,
+) {
   const start = node.getStart(sourceFile);
   const location = sourceFile.getLineAndCharacterOfPosition(start);
   return {
     filePath,
     line: location.line + 1,
     column: location.character + 1,
-    requirementId: REQUIREMENT_ID,
+    requirementId,
     message,
     start,
   };
 }
 
 function violationsForClass(selectedFile, classDeclaration) {
-  if (isDto(classDeclaration)) {
-    return [];
-  }
-
   const { sourceFile, displayPath } = selectedFile;
   const violations = [];
   for (const member of classDeclaration.members) {
@@ -108,6 +75,7 @@ function violationsForClass(selectedFile, classDeclaration) {
           sourceFile,
           displayPath,
           member,
+          INSTANCE_STATE_REQUIREMENT_ID,
           `Instance property or accessor "${member.name.getText(sourceFile)}" must be private.`,
         ),
       );
@@ -118,16 +86,14 @@ function violationsForClass(selectedFile, classDeclaration) {
     }
 
     for (const parameter of member.parameters) {
-      if (
-        isConstructorParameterProperty(parameter) &&
-        !isPrivate(parameter)
-      ) {
+      if (isConstructorParameterProperty(parameter)) {
         violations.push(
           diagnosticAt(
             sourceFile,
             displayPath,
             parameter,
-            `Constructor parameter property "${parameter.name.getText(sourceFile)}" must be private.`,
+            CONSTRUCTOR_PARAMETER_PROPERTY_REQUIREMENT_ID,
+            "Constructor parameter properties are not permitted; declare an explicit class field.",
           ),
         );
       }
@@ -137,10 +103,10 @@ function violationsForClass(selectedFile, classDeclaration) {
   return violations;
 }
 
-/** Find REQ-022 violations in class declarations and expressions. */
+/** Find class-state and constructor parameter-property violations. */
 // @see [Tightscript: private-state findings include their source and requirement ID.](./diagnostics.md#tightscript-req-004)
-// @see [Tightscript: class analysis enforces private instance state outside DTOs.](./class-state.md#tightscript-req-022)
-// @see [Tightscript: class analysis applies the DTO exception only to its approved parameter-property shape.](./class-state.md#tightscript-req-023)
+// @see [Tightscript: every class keeps instance state private, including DTOs.](./class-state.md#tightscript-req-022)
+// @see [Tightscript: classes do not use constructor parameter properties.](./class-state.md#tightscript-req-040)
 // @see [Tightscript: private-state findings retain the source and rule details required of every diagnostic.](./diagnostics.md#tightscript-prop-req-004-01)
 export function findPrivateInstanceStateViolations(sourceFiles) {
   const violations = [];
